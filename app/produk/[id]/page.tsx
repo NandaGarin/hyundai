@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { hyundaiCars } from "@/data/cars";
 
@@ -26,6 +26,7 @@ export default function ProductDetailPage() {
 	const params = useParams<{ id: string }>();
 	const id = Array.isArray(params.id) ? params.id[0] : params.id;
 	const car = hyundaiCars.find((item) => item.id === id);
+	const imageCarouselRef = useRef<HTMLDivElement | null>(null);
 	const [activeTab, setActiveTab] = useState<DetailTab>("price");
 	const [tenorYears, setTenorYears] = useState(car?.creditSimulator.defaultTenorYears ?? 5);
 	const [dpPercent, setDpPercent] = useState(car?.creditSimulator.defaultDpPercent ?? 20);
@@ -80,21 +81,54 @@ export default function ProductDetailPage() {
 	);
 	const salesHref = `https://wa.me/6285121546050?text=${salesMessage}`;
 
+	const scrollImages = (direction: "left" | "right") => {
+		const container = imageCarouselRef.current;
+		if (!container) return;
+
+		const scrollAmount = container.clientWidth * 0.9;
+		container.scrollBy({
+			left: direction === "left" ? -scrollAmount : scrollAmount,
+			behavior: "smooth",
+		});
+	};
+
 	return (
 		<main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-100">
 			<section className="mx-auto max-w-7xl px-6 py-10 sm:px-8 lg:px-12">
 				<div className="grid gap-10 lg:grid-cols-2 lg:items-start">
 					<div className="space-y-4">
-						<div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-							<div className="overflow-hidden rounded-[2rem] bg-slate-100 shadow-sm ring-1 ring-slate-200 sm:col-span-2 xl:col-span-3">
-								<img src={car.images[0]} alt={car.name} className="h-[360px] w-full object-cover sm:h-[440px]" />
+						<div className="relative">
+							<div
+								ref={imageCarouselRef}
+								className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth rounded-[2rem] pb-2 [scrollbar-width:none]"
+							>
+								{car.images.map((image, index) => (
+									<div key={image} className="min-w-full snap-start overflow-hidden rounded-[2rem] bg-slate-100 shadow-sm ring-1 ring-slate-200">
+										<div className="relative">
+											<button
+												type="button"
+												onClick={() => scrollImages("left")}
+												className="absolute left-3 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-lg shadow-black/10 backdrop-blur-md transition hover:bg-white/30"
+												aria-label="Geser gambar ke kiri"
+											>
+													<span aria-hidden="true">‹</span>
+												</button>
+											<button
+												type="button"
+												onClick={() => scrollImages("right")}
+												className="absolute right-3 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-lg shadow-black/10 backdrop-blur-md transition hover:bg-white/30"
+												aria-label="Geser gambar ke kanan"
+											>
+													<span aria-hidden="true">›</span>
+												</button>
+											<img src={image} alt={`${car.name} ${index + 1}`} className="h-[320px] w-full object-cover sm:h-[440px]" />
+										</div>
+									</div>
+								))}
 							</div>
-
-							{car.images.slice(1).map((image, index) => (
-								<div key={image} className="overflow-hidden rounded-3xl bg-slate-100 shadow-sm ring-1 ring-slate-200">
-									<img src={image} alt={`${car.name} ${index + 2}`} className="h-40 w-full object-cover transition duration-300 hover:scale-105" />
-								</div>
-							))}
+							<p className="mt-3 text-center text-xs text-slate-500 lg:text-left">
+								Geser gambar ke kiri atau kanan untuk melihat foto lainnya.
+							</p>
 						</div>
 					</div>
 
